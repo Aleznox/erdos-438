@@ -53,4 +53,4 @@ a(30) = 13 and a(34) = 14 by brute-force branch and bound.
 ## AI assistance
 
 The search, computation and code were produced with AI assistance
-(Claude, Anthropic), declared here and in the submission.
+(Muse, Meta), declared here and in the submission.
