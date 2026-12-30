@@ -61,18 +61,38 @@ def run(N, K=None, tlim=900):
     if st in (cp_model.OPTIMAL, cp_model.FEASIBLE):
         A = [v for v in verts if solver.Value(xs[idx[v]])]
         print(f"  |A|={len(A)} A={A}", flush=True)
-        return len(A)
-    return None
+        return st, len(A)
+    return st, None
+
+def require(st, expected, label):
+    """Fail unless CP-SAT returned exactly the expected status.
+
+    In particular a timeout (UNKNOWN) or a merely FEASIBLE decision
+    run is a failure, never a PASS: only INFEASIBLE proves the upper
+    bound, and only OPTIMAL proves a control value.
+    """
+    if st != expected:
+        raise AssertionError(
+            f"{label}: expected {cp_model.CpSolver().StatusName(expected)}, "
+            f"got {cp_model.CpSolver().StatusName(st)}")
 
 if __name__ == "__main__":
     if "--controls" in sys.argv:
-        assert run(150) == 54
-        assert run(200) == 70
+        st, val = run(150)
+        require(st, cp_model.OPTIMAL, "control a(150)")
+        assert val == 54, val
+        st, val = run(200)
+        require(st, cp_model.OPTIMAL, "control a(200)")
+        assert val == 70, val
         print("PASS controls a(150)=54 a(200)=70 (Balsa mxlhe5)")
     elif "250" in sys.argv:
-        assert run(250, K=88) is None, "size-88 set exists!"
+        st, _ = run(250, K=88)
+        require(st, cp_model.INFEASIBLE, "a(250) <= 87")
         print("PASS a(250) <= 87; with A250 in results.txt, a(250) = 87")
     else:
-        # upper bound: no square-sum-free set of size 80 in {1..225}
-        assert run(225, K=80) is None, "size-80 set exists!"
+        # upper bound: no square-sum-free set of size 80 in {1..225};
+        # only an explicit INFEASIBLE status proves this (a timeout
+        # returning UNKNOWN must fail, not print PASS).
+        st, _ = run(225, K=80)
+        require(st, cp_model.INFEASIBLE, "a(225) <= 79")
         print("PASS a(225) <= 79; with A225 in results.txt, a(225) = 79")
